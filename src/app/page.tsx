@@ -21,7 +21,7 @@ export default function Home() {
       </header>
 
       <div className="w-full max-w-5xl bg-base-100/50 backdrop-blur-lg rounded-3xl shadow-xl border border-base-200 p-8 min-h-[400px] flex flex-col justify-center">
-        {status === 'idle' && <UploadSection />}
+        {(status === 'idle' || status === 'ready') && <UploadSection />}
         {(status === 'uploading' || status === 'processing') && <ProcessingView />}
         {status === 'success' && <ResultView />}
         {status === 'error' && (

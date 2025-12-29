@@ -3,7 +3,7 @@ import { create } from 'zustand';
 interface AppState {
   file: File | null;
   taskId: string | null;
-  status: 'idle' | 'uploading' | 'processing' | 'success' | 'error' | 'UPLOADING' | 'PROCESSING' | 'FINISHED' | 'ERROR';
+  status: 'idle' | 'ready' | 'uploading' | 'processing' | 'success' | 'error' | 'UPLOADING' | 'PROCESSING' | 'FINISHED' | 'ERROR';
   progress: number;
   resultUrl: string | null;
   error: string | null;

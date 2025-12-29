@@ -5,32 +5,30 @@ import { useAppStore } from '@/store/useAppStore';
 import { uploadVideo } from '@/services/api';
 
 export default function UploadSection() {
-  const { setFile, setStatus, setTaskId, setError } = useAppStore();
+  const { file, setFile, setStatus, setTaskId, setError, reset } = useAppStore();
   const [isDragging, setIsDragging] = useState(false);
 
-  const handleFile = useCallback(async (file: File) => {
+  const handleFile = useCallback((file: File) => {
     if (!file.type.startsWith('video/')) {
       setError('Please upload a video file.');
       return;
     }
 
     setFile(file);
+    setStatus('ready');
+    setError(null);
+  }, [setFile, setStatus, setError]);
+
+  const handleStartProcess = async () => {
+    if (!file) return;
+
     setStatus('uploading');
     setError(null);
 
     try {
       const data = await uploadVideo(file);
-      // Assuming backend returns { id: "task_id" } or similar. 
-      // Based on research, it returns a task ID. Let's assume the key is 'id' or check research again.
-      // Research said "returns a task ID". Let's assume it's a string or object with id.
-      // I'll check the research output again if possible, but for now assume { id: string } or just string.
-      // If it returns just the ID string, I'll handle that.
-      // Let's assume it returns JSON: { id: "..." }
       console.log('Upload response:', data);
       
-      // Based on user feedback "task is submitted", the backend returns the ID.
-      // Spec says response schema is {}, which often means raw return or dynamic.
-      // We check for object with id/task_id or raw string.
       let newTaskId: string | null = null;
 
       if (typeof data === 'string') {
@@ -38,11 +36,9 @@ export default function UploadSection() {
       } else if (typeof data === 'object' && data !== null) {
         if ('id' in data) newTaskId = (data as any).id;
         else if ('task_id' in data) newTaskId = (data as any).task_id;
-        // Fallback: if the response IS the task ID but parsed as an object? Unlikely.
       }
 
       if (newTaskId) {
-        // Remove quotes if it's a raw string that got JSON parsed with quotes (rare but possible)
         newTaskId = newTaskId.replace(/^"|"$/g, '');
         setTaskId(newTaskId);
         setStatus('processing');
@@ -55,7 +51,7 @@ export default function UploadSection() {
       setError('Failed to upload video. Please try again.');
       setStatus('error');
     }
-  }, [setFile, setStatus, setTaskId, setError]);
+  };
 
   const onDragOver = (e: React.DragEvent) => {
     e.preventDefault();
@@ -80,6 +76,39 @@ export default function UploadSection() {
       handleFile(e.target.files[0]);
     }
   };
+
+  const useAppStoreStatus = useAppStore(state => state.status);
+
+  if (useAppStoreStatus === 'ready' && file) {
+    return (
+      <div className="flex flex-col items-center justify-center w-full max-w-2xl mx-auto p-6 animate-in fade-in zoom-in duration-300">
+        <div className="w-full bg-base-200 rounded-3xl p-8 flex flex-col items-center border border-primary/20 shadow-inner">
+          <div className="w-20 h-20 bg-primary/10 rounded-2xl flex items-center justify-center mb-4">
+             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-12 h-12 text-primary">
+              <path strokeLinecap="round" strokeLinejoin="round" d="m15.75 10.5 4.72-4.72a.75.75 0 0 1 1.28.53v11.38a.75.75 0 0 1-1.28.53l-4.72-4.72M4.5 18.75h9a2.25 2.25 0 0 0 2.25-2.25v-9a2.25 2.25 0 0 0-2.25-2.25h-9A2.25 2.25 0 0 0 2.25 7.5v9a2.25 2.25 0 0 0 2.25 2.25Z" />
+            </svg>
+          </div>
+          <h3 className="text-2xl font-bold mb-1">Video Ready!</h3>
+          <p className="text-base-content/60 mb-8">{file.name}</p>
+          
+          <div className="flex flex-col sm:flex-row gap-4 w-full">
+            <button 
+              onClick={handleStartProcess}
+              className="btn btn-primary btn-lg flex-1 rounded-2xl shadow-lg hover:shadow-primary/20 transition-all"
+            >
+              Remove Watermark!
+            </button>
+            <button 
+              onClick={() => reset()}
+              className="btn btn-ghost btn-lg flex-1 rounded-2xl"
+            >
+              Upload other video
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col items-center justify-center w-full max-w-2xl mx-auto p-6">
